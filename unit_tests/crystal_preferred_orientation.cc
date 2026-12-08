@@ -1,22 +1,16 @@
-/*
-  Copyright (C) 2022 - 2024 by the authors of the ASPECT code.
-
-  This file is part of ASPECT.
-
-  ASPECT is free software; you can redistribute it and/or modify
-  it under the terms of the GNU General Public License as published by
-  the Free Software Foundation; either version 2, or (at your option)
-  any later version.
-
-  ASPECT is distributed in the hope that it will be useful,
-  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  GNU General Public License for more details.
-
-  You should have received a copy of the GNU General Public License
-  along with ASPECT; see the file LICENSE.  If not see
-  <http://www.gnu.org/licenses/>.
-*/
+// ------------------------------------------------------
+//
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// SPDX-FileCopyrightText: Copyright (C) 2022-2026 by the ASPECT authors.
+//
+// This file is part of ASPECT.
+//
+// Detailed license information governing the source code and
+// contributions can be found in the folder LICENSES and in
+// LICENSE and CONTRIBUTING.md at the top level directory.
+//
+// ------------------------------------------------------
 
 #include "common.h"
 #include <aspect/particle/property/elastic_tensor_decomposition.h>
@@ -29,7 +23,7 @@
 /**
  * Compare the given two std::array<double,3> entries with an epsilon (using Catch::Approx)
  */
-inline void compare_3d_arrays_approx(
+inline void check_3d_arrays_approx_equal(
   const std::array<double,3> &computed,
   const std::array<double,3> &expected)
 {
@@ -45,7 +39,7 @@ inline void compare_3d_arrays_approx(
 /**
  * Compare the given two std::array<double,3> entries with an epsilon (using Catch::Approx)
  */
-inline void compare_3d_arrays_approx(
+inline void check_3d_arrays_approx_equal(
   const std::vector<double> &computed,
   const std::vector<double> &expected)
 {
@@ -61,7 +55,7 @@ inline void compare_3d_arrays_approx(
 /**
  * Compare two rotation matrices
  */
-inline void compare_rotation_matrices_approx(
+inline void check_rotation_matrices_approx_equal(
   const std::array<std::array<double,3>,3> &computed,
   const std::array<std::array<double,3>,3> &expected)
 {
@@ -86,7 +80,7 @@ inline void compare_rotation_matrices_approx(
 /**
  * Compare two rotation matrices
  */
-inline void compare_rotation_matrices_approx(
+inline void check_rotation_matrices_approx_equal(
   const dealii::Tensor<2,3> &computed,
   const dealii::Tensor<2,3> &expected)
 {
@@ -2310,4 +2304,45 @@ TEST_CASE("LPO elastic tensor decomposition")
                    && reference_hexa_permutated_SCCS[iii][2] == Approx(-hexa_permutated_SCCS[iii][2]).epsilon(epsilon))));
       }
   }
+}
+
+TEST_CASE("Utilities Euler Angles to and from Rotation matrix")
+{
+  // note, this is only testing consistency (can it convert back and forth) and
+  // it only works for rotation matrices which are defined in the same way (z-x-z).
+  {
+    auto rot1 = aspect::Utilities::zxz_euler_angles_to_rotation_matrix(-85,340,56);
+    auto ea1 = aspect::Utilities::zxz_euler_angles_from_rotation_matrix(rot1);
+    auto rot2 = aspect::Utilities::zxz_euler_angles_to_rotation_matrix(ea1[0],ea1[1],ea1[2]);
+    check_rotation_matrices_approx_equal(rot2, rot1);
+    auto ea2 = aspect::Utilities::zxz_euler_angles_from_rotation_matrix(rot2);
+    check_3d_arrays_approx_equal(ea2,ea1);
+    auto rot3 = aspect::Utilities::zxz_euler_angles_to_rotation_matrix(ea2[0],ea2[1],ea2[2]);
+    check_rotation_matrices_approx_equal(rot3, rot2);
+  }
+
+  {
+    auto rot1 = aspect::Utilities::zxz_euler_angles_to_rotation_matrix(90,180,270);
+    auto ea1 = aspect::Utilities::zxz_euler_angles_from_rotation_matrix(rot1);
+    auto rot2 = aspect::Utilities::zxz_euler_angles_to_rotation_matrix(ea1[0],ea1[1],ea1[2]);
+    check_rotation_matrices_approx_equal(rot2, rot1);
+    auto ea2 = aspect::Utilities::zxz_euler_angles_from_rotation_matrix(rot2);
+    check_3d_arrays_approx_equal(ea2,ea1);
+    auto rot3 = aspect::Utilities::zxz_euler_angles_to_rotation_matrix(ea2[0],ea2[1],ea2[2]);
+    check_rotation_matrices_approx_equal(rot3, rot2);
+  }
+
+  {
+    const std::array<double,3> ea0 = {{20,30,40}};
+    auto rot0 = aspect::Utilities::zxz_euler_angles_to_rotation_matrix(20,30,40);
+    auto ea1 = aspect::Utilities::zxz_euler_angles_from_rotation_matrix(rot0);
+    check_3d_arrays_approx_equal(ea1,ea0);
+    auto rot2 = aspect::Utilities::zxz_euler_angles_to_rotation_matrix(ea1[0],ea1[1],ea1[2]);
+    check_rotation_matrices_approx_equal(rot2, rot0);
+    auto ea2 = aspect::Utilities::zxz_euler_angles_from_rotation_matrix(rot2);
+    check_3d_arrays_approx_equal(ea2,ea1);
+    auto rot3 = aspect::Utilities::zxz_euler_angles_to_rotation_matrix(ea2[0],ea2[1],ea2[2]);
+    check_rotation_matrices_approx_equal(rot3, rot2);
+  }
+
 }

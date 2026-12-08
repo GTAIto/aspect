@@ -1,22 +1,16 @@
-/*
-  Copyright (C) 2020 - 2024 by the authors of the ASPECT code.
-
-  This file is part of ASPECT.
-
-  ASPECT is free software; you can redistribute it and/or modify
-  it under the terms of the GNU General Public License as published by
-  the Free Software Foundation; either version 2, or (at your option)
-  any later version.
-
-  ASPECT is distributed in the hope that it will be useful,
-  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  GNU General Public License for more details.
-
-  You should have received a copy of the GNU General Public License
-  along with ASPECT; see the file LICENSE.  If not see
-  <http://www.gnu.org/licenses/>.
-*/
+// ------------------------------------------------------
+//
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// SPDX-FileCopyrightText: Copyright (C) 2020-2025 by the ASPECT authors.
+//
+// This file is part of ASPECT.
+//
+// Detailed license information governing the source code and
+// contributions can be found in the folder LICENSES and in
+// LICENSE and CONTRIBUTING.md at the top level directory.
+//
+// ------------------------------------------------------
 
 
 #include <aspect/material_model/rheology/frank_kamenetskii.h>
@@ -80,7 +74,8 @@ namespace aspect
                            "A viscosity prefactor for the viscosity approximation, "
                            "for a total of N+1 values, where N is the number of all compositional fields or only "
                            "those corresponding to chemical compositions. "
-                           "If only one value is given, then all use the same value.  Units: None");
+                           "If only one value is given, then all use the same value. "
+                           "Units: \\si{\\pascal\\second}.");
         prm.declare_entry ("Pressure prefactors for Frank Kamenetskii", "0.0",
                            Patterns::List(Patterns::Double (0.)),
                            "A prefactor for the pressure term in the viscosity approximation, "
@@ -96,15 +91,24 @@ namespace aspect
                            "Given for a total of N+1 values, where N is the number of all compositional fields "
                            "or only those corresponding to chemical compositions. If only one "
                            "value is given, then all use the same value. "
+                           "If this parameter is not set, the reference temperature is set to "
+                           "the value of the global parameter `Adiabatic surface temperature'; "
+                           "the default value listed here is only a placeholder that indicates "
+                           "this behavior. Independent of this parameter, `Adiabatic surface "
+                           "temperature' must be set to a positive value when the "
+                           "Frank-Kamenetskii flow law is used. "
                            "Units: K");
         prm.declare_entry ("Reference pressures for Frank Kamenetskii",
                            boost::lexical_cast<std::string>(std::numeric_limits<double>::max()),
                            Patterns::List(Patterns::Double (0.)),
                            "A reference pressure in the viscosity approximation which "
-                           "specifies where the FK pressure dependence goes to 0."
+                           "specifies where the FK pressure dependence goes to 0. "
                            "Given for a total of N+1 values, where N is the number of all compositional fields "
                            "or only those corresponding to chemical compositions. If only one "
                            "value is given, then all use the same value. "
+                           "If this parameter is not set, the reference pressure is set to "
+                           "the value of the global parameter `Surface pressure'; the default "
+                           "value listed here is only a placeholder that indicates this behavior. "
                            "Units: Pa");
       }
 

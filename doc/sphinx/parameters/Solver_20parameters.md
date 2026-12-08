@@ -94,6 +94,15 @@
 **Documentation:** Executes different parts of the Stokes solver repeatedly and print timing information. This is for internal benchmarking purposes: It is useful if you want to see how the solver performs. Otherwise, you don&rsquo;t want to enable this, since it adds additional computational cost to get the timing information.
 ::::
 
+::::{dropdown} __Parameter:__ {ref}`Minimum number of cells on coarsest level<parameters:Solver_20parameters/Matrix_20Free/Minimum_20number_20of_20cells_20on_20coarsest_20level>`
+:name: parameters:Solver_20parameters/Matrix_20Free/Minimum_20number_20of_20cells_20on_20coarsest_20level
+**Default value:** 1
+
+**Pattern:** [Integer range 1...2147483647 (inclusive)]
+
+**Documentation:** Minimum global number of active cells on the coarsest mesh used by the global coarsening GMG solver for both velocity and pressure. Coarser meshes with fewer cells are skipped. The finest mesh is always retained, even if it has fewer cells than requested. The default value of 1 uses the full hierarchy.
+::::
+
 ::::{dropdown} __Parameter:__ {ref}`Output details<parameters:Solver_20parameters/Matrix_20Free/Output_20details>`
 :name: parameters:Solver_20parameters/Matrix_20Free/Output_20details
 **Default value:** false
@@ -101,6 +110,15 @@
 **Pattern:** [Bool]
 
 **Documentation:** Turns on extra information for the matrix free GMG solver to be printed.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Velocity coarse solver<parameters:Solver_20parameters/Matrix_20Free/Velocity_20coarse_20solver>`
+:name: parameters:Solver_20parameters/Matrix_20Free/Velocity_20coarse_20solver
+**Default value:** Apply Chebyshev smoother
+
+**Pattern:** [Selection Apply Chebyshev smoother|Apply AMG cycle|Solve CG with AMG ]
+
+**Documentation:** Coarse solver for the velocity block of the global coarsening GMG solver. Choose &rsquo;Apply Chebyshev smoother&rsquo; to apply the Chebyshev smoother configured for the coarse level, &rsquo;Apply AMG cycle&rsquo; to apply one AMG V-cycle, or &rsquo;Solve CG with AMG&rsquo; to solve with CG preconditioned by the AMG V-cycle.
 ::::
 
 (parameters:Solver_20parameters/Newton_20solver_20parameters)=
@@ -223,7 +241,7 @@ Once derivatives are used in a Newton method, ASPECT always uses the Eisenstat W
 
 **Pattern:** [Double 0...MAX_DOUBLE (inclusive)]
 
-**Documentation:** Set a time step size for computing reactions of compositional fields and the temperature field in case operator splitting is used. This is only used when the parameter &ldquo;Use operator splitting&rdquo; is set to true and when the &lsquo;fixed step&rsquo; reaction solver type is used. The reaction time step must be greater than 0. If you want to prescribe the reaction time step only as a relative value compared to the advection time step as opposed to as an absolute value, you should use the parameter &ldquo;Reaction time steps per advection step&rdquo; and set this parameter to the same (or larger) value as the &ldquo;Maximum time step&rdquo; (which is 5.69e+300 by default). Units: Years or seconds, depending on the &ldquo;Use years instead of seconds&rdquo; parameter.
+**Documentation:** Set a time step size for computing reactions of compositional fields and the temperature field in case operator splitting is used. This is only used when the parameter &ldquo;Use operator splitting&rdquo; is set to true and when the &lsquo;fixed step&rsquo; reaction solver type is used. The reaction time step must be greater than 0. If you want to prescribe the reaction time step only as a relative value compared to the advection time step as opposed to as an absolute value, you should use the parameter &ldquo;Reaction time steps per advection step&rdquo; and set this parameter to the same (or larger) value as the &ldquo;Maximum time step&rdquo; (which is 5.69e+300 by default). Units: \si{\year} or \si{\second}, depending on the &ldquo;Use years instead of seconds&rdquo; parameter.
 ::::
 
 ::::{dropdown} __Parameter:__ {ref}`Reaction time steps per advection step<parameters:Solver_20parameters/Operator_20splitting_20parameters/Reaction_20time_20steps_20per_20advection_20step>`

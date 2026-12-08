@@ -1,22 +1,16 @@
-/*
-  Copyright (C) 2024 by the authors of the ASPECT code.
-
-  This file is part of ASPECT.
-
-  ASPECT is free software; you can redistribute it and/or modify
-  it under the terms of the GNU General Public License as published by
-  the Free Software Foundation; either version 2, or (at your option)
-  any later version.
-
-  ASPECT is distributed in the hope that it will be useful,
-  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  GNU General Public License for more details.
-
-  You should have received a copy of the GNU General Public License
-  along with ASPECT; see the file LICENSE.  If not see
-  <http://www.gnu.org/licenses/>.
-*/
+// ------------------------------------------------------
+//
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// SPDX-FileCopyrightText: Copyright (C) 2024-2026 by the ASPECT authors.
+//
+// This file is part of ASPECT.
+//
+// Detailed license information governing the source code and
+// contributions can be found in the folder LICENSES and in
+// LICENSE and CONTRIBUTING.md at the top level directory.
+//
+// ------------------------------------------------------
 
 #ifndef _aspect_material_model_reaction_model_katz2003_mantle_melting_h
 #define _aspect_material_model_reaction_model_katz2003_mantle_melting_h
@@ -41,7 +35,7 @@ namespace aspect
        * heating model is active).
        *
        * These functions can be used in the calculation of melting and melt transport
-       * in the melt_simple material model and can be extended to other material models
+       * in the melt_simple material model and can be extended to other material models.
        *
        * @ingroup ReactionModel
        */
@@ -90,84 +84,200 @@ namespace aspect
                        const double maximum_melt_fraction,
                        const NonlinearDependence::Dependence dependence) const;
 
-        /**
-         * Compute all the reaction rate variables needed for a reactive transport model based on the
-         * Katz 2003 formulation. Takes the material model inputs @p in to compute the material model outputs @p out.
-         * This function mainly fills the reaction_rate_out object but populates out.reaction_terms,
-         * out.entropy_derivative_pressure and entropy_derivative_temperature
-         */
-        void calculate_reaction_rate_outputs(const typename Interface<dim>::MaterialModelInputs &in,
-                                     typename Interface<dim>::MaterialModelOutputs &out) const;
+          /**
+           * Compute all the reaction rate variables needed for a reactive transport model based on the
+           * Katz 2003 formulation. Takes the material model inputs @p in to compute the material model outputs @p out.
+           * This function mainly fills the reaction_rate_out object but populates out.reaction_terms,
+           * out.entropy_derivative_pressure and entropy_derivative_temperature
+           */
+          void
+          calculate_reaction_rate_outputs (const typename Interface<dim>::MaterialModelInputs &in,
+                                           typename Interface<dim>::MaterialModelOutputs &out) const;
 
+          /**
+           * Compute all the fluid variables needed for a reactive transport model based on the
+           * Katz 2003 formulation. This function fills melt outputs, the out object should already contain
+           * outputs for the solid and this function uses the inputs @p in and the solid outputs @p out
+           * to fill MeltOutputs. Solid outputs such as out.Thermal_expansion_coefficients are expected
+           * to have already been computed when this function is called. Solid viscosities are also modified
+           * in the out object here because the presence of melt weakens the material.
+           */
+          void
+          calculate_fluid_outputs (const typename Interface<dim>::MaterialModelInputs &in,
+                                   typename Interface<dim>::MaterialModelOutputs &out,
+                                   const double reference_T) const;
 
+          /**
+           * Return a reference Darcy coefficient at a reference melt fraction.
+           */
+          double
+          reference_darcy_coefficient () const;
 
-        /**
-         * Compute all the fluid variables needed for a reactive transport model based on the
-         * Katz 2003 formulation. This function fills melt outputs, the out object should already contain
-         * outputs for the solid and this function uses the inputs @p in and the solid outputs @p out
-         * to fill MeltOutputs. Solid outputs such as out.Thermal_expansion_coefficients are expected
-         * to have already been computed when this function is called. Solid viscosities are also modified
-         * in the out object here because the presence of melt weakens the material.
-         */
-        void calculate_fluid_outputs(const typename Interface<dim>::MaterialModelInputs &in,
-                                     typename Interface<dim>::MaterialModelOutputs &out,
-                                     const double reference_T) const;
+        private:
+          /**
+           * Parameters for anhydrous melting of peridotite after Katz, 2003.
+           *
+           * This variable is read from the parameter file through a parameter called 'Reference melt density'.
+           */
+          double reference_rho_fluid;
 
-        double reference_darcy_coefficient() const;
+          /**
+           * This variable is read from the parameter file through a parameter called 'Reference bulk viscosity'.
+           */
+          double xi_0;
 
-      private:
-        /**
-         * Parameters for anhydrous melting of peridotite after Katz, 2003
-         */
+          /**
+           * This variable is read from the parameter file through a parameter called 'Reference melt viscosity'.
+           */
+          double viscosity_fluid;
 
-        double reference_rho_fluid;
-        double xi_0;
-        double viscosity_fluid;
-        double thermal_bulk_viscosity_exponent;
-        double alpha_phi;
-        double extraction_depth;
-        double melt_compressibility;
-        double melt_bulk_modulus_derivative;
-        double depletion_solidus_change;
-        bool fractional_melting;
-        double freezing_rate;
-        double melting_time_scale;
-        double reference_permeability;
-        double permeability_porosity_exponent_n;
-        double permeability_porosity_exponent_m;
+          /**
+           * This variable is read from the parameter file through a parameter called 'Thermal bulk viscosity exponent'.
+           */
+          double thermal_bulk_viscosity_exponent;
 
+          /**
+           * This variable is read from the parameter file through a parameter called 'Exponential melt weakening factor'.
+           */
+          double alpha_phi;
 
-        Functions::ParsedFunction<dim> magma_extraction_channel_indicator_function;
-        double channel_base_temperature;
-        double channel_porosity_for_permeability;
-        double channel_porosity_for_compaction_viscosity;
-        double channel_shear_viscosity;
+          /**
+           * This variable is read from the parameter file through a parameter called 'Melt extraction depth'.
+           */
+          double extraction_depth;
 
-        // for the solidus temperature
-        double A1; // °C
-        double A2; // °C/Pa
-        double A3; // °C/(Pa^2)
+          /**
+           * This variable is read from the parameter file through a parameter called 'Melt compressibility'.
+           */
+          double melt_compressibility;
 
-        // for the lherzolite liquidus temperature
-        double B1; // °C
-        double B2; // °C/Pa
-        double B3; // °C/(Pa^2)
+          /**
+           * This variable is read from the parameter file through a parameter called 'Melt bulk modulus derivative'.
+           */
+          double melt_bulk_modulus_derivative;
 
-        // for the liquidus temperature
-        double C1; // °C
-        double C2; // °C/Pa
-        double C3; // °C/(Pa^2)
+          /**
+           * This variable is read from the parameter file through a parameter called 'Depletion solidus change'.
+           */
+          double depletion_solidus_change;
 
-        // for the reaction coefficient of pyroxene
-        double r1;    // cpx/melt
-        double r2;    // cpx/melt/GPa
-        double M_cpx; // mass fraction of pyroxene
+          /**
+           * This variable is read from the parameter file through a parameter called 'Use fractional melting'.
+           */
+          bool fractional_melting;
 
-        // melt fraction exponent
-        double beta;
+          /**
+           * This variable is read from the parameter file through a parameter called 'Freezing rate'.
+           */
+          double freezing_rate;
 
-        // entropy change upon melting
-        double peridotite_melting_entropy_change;
+          /**
+           * This variable is read from the parameter file through a parameter called 'Melting time scale for operator splitting'.
+           */
+          double melting_time_scale;
+
+          /**
+           * This variable is read from the parameter file through a parameter called 'Reference permeability'.
+           */
+          double reference_permeability;
+
+          /**
+           * Coefficient for the solidus temperature, in degrees Celsius.
+           *
+           * This variable is read from the parameter file through a parameter called 'A1'.
+           */
+          double A1;
+
+          /**
+           * Coefficient for the solidus temperature, in degrees Celsius/Pa.
+           *
+           * This variable is read from the parameter file through a parameter called 'A2'.
+           */
+          double A2;
+
+          /**
+           * Coefficient for the solidus temperature, in degrees Celsius/Pa^2.
+           *
+           * This variable is read from the parameter file through a parameter called 'A3'.
+           */
+          double A3;
+
+          /**
+           * Coefficient for the lherzolite liquidus temperature, in degrees Celsius.
+           *
+           * This variable is read from the parameter file through a parameter called 'B1'.
+           */
+          double B1;
+
+          /**
+           * Coefficient for the lherzolite liquidus temperature, in degrees Celsius/Pa.
+           *
+           * This variable is read from the parameter file through a parameter called 'B2'.
+           */
+          double B2;
+
+          /**
+           * Coefficient for the lherzolite liquidus temperature, in degrees Celsius/Pa^2.
+           *
+           * This variable is read from the parameter file through a parameter called 'B3'.
+           */
+          double B3;
+
+          /**
+           * Coefficient for the liquidus temperature, in degrees Celsius.
+           *
+           * This variable is read from the parameter file through a parameter called 'C1'.
+           */
+          double C1;
+
+          /**
+           * Coefficient for the liquidus temperature, in degrees Celsius/Pa.
+           *
+           * This variable is read from the parameter file through a parameter called 'C2'.
+           */
+          double C2;
+
+          /**
+           * Coefficient for the liquidus temperature, in degrees Celsius/Pa^2.
+           *
+           * This variable is read from the parameter file through a parameter called 'C3'.
+           */
+          double C3;
+
+          /**
+           * Constant in the reaction coefficient of pyroxene.
+           *
+           * This variable is read from the parameter file through a parameter called 'r1'.
+           */
+          double r1;
+
+          /**
+           * Pressure dependence of the reaction coefficient of pyroxene.
+           *
+           * This variable is read from the parameter file through a parameter called 'r2'.
+           */
+          double r2;
+
+          /**
+           * Mass fraction of pyroxene.
+           *
+           * This variable is read from the parameter file through a parameter called 'Mass fraction cpx'.
+           */
+          double M_cpx;
+
+          /**
+           * Melt fraction exponent.
+           *
+           * This variable is read from the parameter file through a parameter called 'beta'.
+           */
+          double beta;
+
+          /**
+           * Entropy change upon melting.
+           *
+           * This variable is read from the parameter file through a parameter called 'Peridotite melting entropy change'.
+           */
+          double peridotite_melting_entropy_change;
       };
     }
 

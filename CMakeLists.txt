@@ -1,20 +1,16 @@
-# Copyright (C) 2013 - 2024 by the authors of the ASPECT code.
+# ------------------------------------------------------
+#
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# SPDX-FileCopyrightText: Copyright (C) 2013-2026 by the ASPECT authors.
 #
 # This file is part of ASPECT.
 #
-# ASPECT is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation; either version 2, or (at your option)
-# any later version.
+# Detailed license information governing the source code and
+# contributions can be found in the folder LICENSES and in
+# LICENSE and CONTRIBUTING.md at the top level directory.
 #
-# ASPECT is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
-# You should have received a copy of the GNU General Public License
-# along with ASPECT; see the file doc/COPYING.  If not see
-# <http://www.gnu.org/licenses/>.
+# ------------------------------------------------------
 
 cmake_minimum_required(VERSION 3.13.4)
 project(aspect CXX)
@@ -94,7 +90,8 @@ endif()
 # Some other ASPECT configuration options:
 set(ASPECT_MAX_NUM_PARTICLE_SYSTEMS 2 CACHE STRING "The maximum number of particle systems supported at runtime.")
 
-set(ASPECT_USE_TPETRA OFF CACHE BOOL "If ON, use Tpetra classes of Trilinos. Requires a suitable Trilinos and deal.II.")
+set(ASPECT_USE_TPETRA OFF CACHE BOOL "If ON, use Tpetra packages in Trilinos. Requires a Trilinos with Tpetra support and deal.II version 9.8.0 or newer.")
+set(ASPECT_USE_TPETRA_GPU OFF CACHE BOOL "Experimental: If ON, use the default memory space in Trilinos, which if Trilinos was compiled with GPU support will be on the GPU. Requires Trilinos with Tpetra and GPU support and deal.II version 9.9.0 or newer.")
 
 
 # ##############################################################################
@@ -124,29 +121,6 @@ endif()
 
 message(STATUS "Found deal.II version ${DEAL_II_PACKAGE_VERSION} at '${deal.II_DIR}'")
 
-if (ASPECT_USE_TPETRA)
-  message(STATUS "Using ASPECT_USE_TPETRA = '${ASPECT_USE_TPETRA}'")
-
-  if (NOT DEAL_II_TRILINOS_WITH_TPETRA OR NOT DEAL_II_TRILINOS_WITH_TPETRA_MUELU)
-      message(SEND_ERROR
-        "\n-- deal.II was built without support for Tpetra!\n"
-        )
-      set(_DEALII_GOOD OFF)
-  endif()
-
-  if (NOT ${DEAL_II_PACKAGE_VERSION} VERSION_GREATER_EQUAL 9.8.0)
-    message(SEND_ERROR
-          "\n-- Tpetra support is only available for deal.II versions greater or equal to 9.8.0!\n"
-          )
-        set(_DEALII_GOOD OFF)
-  endif()
-
-  message(SEND_ERROR
-      "\n-- Tpetra support is not yet complete. Only remove this check if you want to test Tpetra support.\n"
-      )
-    set(_DEALII_GOOD OFF)
-endif()
-
 set(_DEALII_GOOD ON)
 
 if(NOT DEAL_II_WITH_P4EST)
@@ -162,6 +136,73 @@ if(NOT DEAL_II_WITH_TRILINOS)
       )
     set(_DEALII_GOOD OFF)
 endif()
+
+# Determine if Trilinos provides all necessary packages
+if (${DEAL_II_PACKAGE_VERSION} VERSION_GREATER_EQUAL 9.8.0)
+  if (NOT DEAL_II_TRILINOS_WITH_TPETRA AND NOT DEAL_II_TRILINOS_WITH_EPETRA)
+    message(SEND_ERROR
+          "\n-- deal.II reports that Trilinos neither supports the Epetra nor the Tpetra stack. One of the two needs to be available!\n"
+          )
+        set(_DEALII_GOOD OFF)
+  endif()
+
+  # If Epetra is not available, always use Tpetra even if the user did not request it
+  if (NOT ASPECT_USE_TPETRA AND NOT DEAL_II_TRILINOS_WITH_EPETRA)
+    message(STATUS "Forcing ASPECT_USE_TPETRA=ON because Epetra support is unavailable.")
+    set(ASPECT_USE_TPETRA ON CACHE BOOL
+      "If ON, use the Tpetra packages in Trilinos. Requires a Trilinos with Tpetra support and deal.II version 9.8.0 or newer." FORCE)
+  endif()
+
+  # Now check if the selected package is actually available
+  if (ASPECT_USE_TPETRA)
+    if (NOT DEAL_II_TRILINOS_WITH_TPETRA)
+      message(SEND_ERROR
+        "\n-- deal.II was built without support for Trilinos Tpetra although it is required. This is not supported. \n"
+        )
+      set(_DEALII_GOOD OFF)
+    endif()
+    if (NOT DEAL_II_TRILINOS_WITH_TPETRA_MUELU)
+      message(SEND_ERROR
+        "\n-- deal.II was built without support for MueLu in Tpetra although it is required. This is not supported. \n"
+        )
+      set(_DEALII_GOOD OFF)
+    endif()
+  else()
+    if (NOT DEAL_II_TRILINOS_WITH_EPETRA)
+      message(SEND_ERROR
+        "\n-- deal.II was built without support for Trilinos Epetra although it is required. This is not supported. \n"
+        )
+      set(_DEALII_GOOD OFF)
+    endif()
+  endif()
+
+# deal.II older than 9.8.0 means we can only use Epetra, and Epetra is always
+# available if DEAL_II_WITH_TRILINOS is true, which was checked above.
+else()
+  if (ASPECT_USE_TPETRA)
+      message(SEND_ERROR
+            "\n-- Tpetra support is only available for deal.II versions greater or equal to 9.8.0!\n"
+            )
+      set(_DEALII_GOOD OFF)
+  endif()
+endif()
+
+if (ASPECT_USE_TPETRA_GPU AND NOT ASPECT_USE_TPETRA)
+        message(SEND_ERROR
+            "\n-- Tpetra GPU support is only available if Tpetra support is enabled!\n"
+            )
+      set(_DEALII_GOOD OFF)
+endif()
+
+if (ASPECT_USE_TPETRA_GPU AND (NOT ${DEAL_II_PACKAGE_VERSION} VERSION_GREATER_EQUAL 9.9.0))
+        message(SEND_ERROR
+            "\n-- Tpetra GPU support is only available for deal.II version 9.9.0 and newer!\n"
+            )
+      set(_DEALII_GOOD OFF)
+endif()
+
+message(STATUS "Using ASPECT_USE_TPETRA = '${ASPECT_USE_TPETRA}'")
+message(STATUS "Using ASPECT_USE_TPETRA_GPU = '${ASPECT_USE_TPETRA_GPU}'")
 
 if(NOT DEAL_II_WITH_SUNDIALS)
     message(SEND_ERROR
@@ -195,7 +236,7 @@ else()
 endif()
 
 
-# Python
+# Python and Landlab
 set(ASPECT_WITH_PYTHON OFF CACHE BOOL "If enabled, ASPECT is configured with Python support.")
 message(STATUS "Using ASPECT_WITH_PYTHON = '${ASPECT_WITH_PYTHON}'")
 if(ASPECT_WITH_PYTHON)
@@ -209,7 +250,15 @@ if(ASPECT_WITH_PYTHON)
     message(FATAL_ERROR "Python not found. Consider disabling ASPECT_WITH_PYTHON.")
   endif()
 endif()
-
+set(ASPECT_WITH_LANDLAB OFF CACHE BOOL "If enabled, ASPECT is configured with Landlab support.")
+if(ASPECT_WITH_PYTHON)
+  message(STATUS "Using ASPECT_WITH_LANDLAB = '${ASPECT_WITH_LANDLAB}'")
+  # we could check here that we can "import landlab", but that can wait for a later time.
+else()
+  if (ASPECT_WITH_LANDLAB)
+    message(FATAL_ERROR "ASPECT_WITH_LANDLAB is enabled, but ASPECT_WITH_PYTHON=ON is required.")
+  endif()
+endif()
 
 # PerpleX
 find_package(PerpleX QUIET
@@ -265,11 +314,22 @@ if(ASPECT_WITH_FASTSCAPE)
     foreach(_line ${_fastscape_info})
       string(STRIP ${_line} _line)
       if("${_line}" MATCHES "^version")
+        if("${_line}" MATCHES "ASPECT")
+          message(STATUS "FastScape version compatible with ASPECT.")
+        else()
+          message(Status "The linked FastScape version is not adapted for use with ASPECT. Consider obtaining a new version from https://github.com/anne-glerum/fastscapelib-fortran.")
+        endif()
         string(REGEX REPLACE "[^0-9.]" "" FASTSCAPE_VERSION ${_line})
       endif()
     endforeach()
     message(STATUS "FastScape version number is ${FASTSCAPE_VERSION}")
 
+    # Get the subversion numbers
+    string(REPLACE "." ";" _fastscape_version_parts "${FASTSCAPE_VERSION}")
+    list(GET _fastscape_version_parts 0 FASTSCAPE_VERSION_MAJOR)
+    list(GET _fastscape_version_parts 1 FASTSCAPE_VERSION_MINOR)
+    list(GET _fastscape_version_parts 2 FASTSCAPE_VERSION_SUBMINOR)
+    
     # Throw an error if the version is too old.
     if(${FASTSCAPE_VERSION} VERSION_LESS 2.8)
       message(FATAL_ERROR "The linked FastScape version is ${FASTSCAPE_VERSION}, however at least 2.8.0 is required.")
@@ -326,6 +386,7 @@ endif()
 
 # WorldBuilder
 set(ASPECT_WITH_WORLD_BUILDER ON CACHE BOOL "Whether to enable compiling aspect with the Geodynamic World Builder.")
+
 message(STATUS "Using ASPECT_WITH_WORLD_BUILDER = '${ASPECT_WITH_WORLD_BUILDER}'")
 if(ASPECT_WITH_WORLD_BUILDER)
   # Check whether we can find the WorldBuilder.
@@ -352,11 +413,11 @@ if(ASPECT_WITH_WORLD_BUILDER)
     # if we configured with 0.5.0 before, we have a stray include file here. delete it.
     file(REMOVE "${CMAKE_BINARY_DIR}/include/world_builder/config.h")
 
-    set(WB_ENABLE_TESTS OFF)
-    set(WB_ENABLE_APPS OFF)
-    set(WB_ENABLE_HELPER_TARGETS OFF)
-    set(WB_ENABLE_PYTHON OFF)
-    set(WB_MAKE_FORTRAN_WRAPPER OFF)
+    set(WB_ENABLE_TESTS OFF CACHE BOOL "Disabled when building with ASPECT" FORCE)
+    set(WB_ENABLE_APPS OFF CACHE BOOL "Disabled when building with ASPECT" FORCE)
+    set(WB_ENABLE_HELPER_TARGETS OFF CACHE BOOL "Disabled when building with ASPECT" FORCE)
+    set(WB_ENABLE_PYTHON OFF CACHE BOOL "Disabled when building with ASPECT" FORCE)
+    set(WB_MAKE_FORTRAN_WRAPPER OFF CACHE BOOL "Disabled when building with ASPECT" FORCE)
 
     # First for debug mode...
     if(${ASPECT_BUILD_DEBUG} STREQUAL "ON")
@@ -579,6 +640,14 @@ if(ASPECT_PRECOMPILE_HEADERS AND CMAKE_CXX_COMPILER_ID MATCHES "Intel")
   set(ASPECT_PRECOMPILE_HEADERS OFF CACHE BOOL "" FORCE)
 endif()
 
+if (ASPECT_UNITY_BUILD AND ASPECT_USE_TPETRA_GPU)
+  # nvcc has problems because handler.cc instantiates a class whose members are instantiated again explicitly
+  # in other files. Unity builds may put these files in the same compilation unit. gcc accepts this as valid,
+  # but at least nvcc V13.4.92 does not.
+  # Prevent the problem by excluding handler.cc from the unity build.
+  set_property(SOURCE "${CMAKE_SOURCE_DIR}/source/volume_of_fluid/handler.cc" PROPERTY SKIP_UNITY_BUILD_INCLUSION TRUE )
+endif()
+
 
 
 
@@ -732,14 +801,6 @@ add_custom_target(aspect ALL
 install(PROGRAMS ${CMAKE_BINARY_DIR}/aspect
 	TYPE BIN)
 
-
-# This should be done in DEAL_II_SETUP_TARGET, but deal.II 9.5
-# does not do so, so do it here. Remove this when we require deal.II 9.6.
-if(${ASPECT_BUILD_RELEASE} STREQUAL "ON")
-  if(DEAL_II_PACKAGE_VERSION VERSION_LESS 9.6.0)
-    target_compile_definitions(${TARGET_EXE_RELEASE} PUBLIC "NDEBUG")
-  endif()
-endif()
 
 # Turn on debug checks like invalid element access in c++ standard library:
 if(${ASPECT_BUILD_DEBUG} STREQUAL "ON")
@@ -963,6 +1024,8 @@ configure_file(
 set(ASPECT_RUN_ALL_TESTS OFF CACHE BOOL "Set up complete test suite to run.")
 set(ASPECT_NEED_TEST_CONFIGURE ON CACHE BOOL "If true, reconfigure test project.")
 set(ASPECT_COMPARE_TEST_RESULTS ON CACHE BOOL "Compare test results with high accuracy.")
+set(ASPECT_ENABLE_PERFORMANCE_TESTS OFF CACHE BOOL "If true, enable performance tests. These are likely to cause timeouts on CI systems.")
+
 
 configure_file(
   ${CMAKE_SOURCE_DIR}/tests/cmake/CTestCustom.ctest.in
@@ -1038,6 +1101,7 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/tests/CMakeLists.txt
     COMMAND ${CMAKE_COMMAND} -G "${ASPECT_TEST_GENERATOR}"
         -D ASPECT_RUN_ALL_TESTS=${ASPECT_RUN_ALL_TESTS}
         -D ASPECT_COMPARE_TEST_RESULTS=${ASPECT_COMPARE_TEST_RESULTS}
+        -D ASPECT_ENABLE_PERFORMANCE_TESTS=${ASPECT_ENABLE_PERFORMANCE_TESTS}
         -D Aspect_DIR=${CMAKE_BINARY_DIR}
         -D CMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
         -D ASPECT_BINARY=${CMAKE_BINARY_DIR}/aspect
