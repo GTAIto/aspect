@@ -136,9 +136,10 @@ namespace aspect
             
         for (unsigned int i = 0; i < in.n_evaluation_points(); ++i)
         {
-          const double maximum_melt_fraction = this->include_melt_transport()
+          //mitigate oscillations from advection near the solidus and dont allow negative depletion in this calculation. 
+          const double maximum_melt_fraction = std::max(this->include_melt_transport()
                                                    ? in.composition[i][this->introspection().compositional_index_for_name("peridotite")]
-                                                   : 0.0;
+                                                   : 0.0,0.0);
 
           if (this->include_melt_transport() && in.requests_property(MaterialProperties::reaction_rates))
           {
@@ -146,7 +147,7 @@ namespace aspect
             const unsigned int peridotite_idx = this->introspection().compositional_index_for_name("peridotite");
             const double old_porosity = in.composition[i][porosity_idx];
             const double solid_density = out.densities[i];
-            const double mass_of_melt = old_porosity*reference_rho_fluid;
+            const double mass_of_melt = std::max(old_porosity*reference_rho_fluid,0);
             double porosity_change = 0.0;
             double depletion_change = 0.0;
 
@@ -167,24 +168,19 @@ namespace aspect
               // therefore the mass fraction transferred is >= -old_porosity*(fluid density)/(solid density).
               // Variable definitions:
               // "porosity_change"= the mass fraction of solid transfered to melt for the RHS of the porosity evolution equation.
-              // "maximum_melt_fraction" = the depletion of the cell from the previous timestep
+              // "maximum_melt_fraction" = the depletion of the cell from the previous step
               // "eq_melt_fraction" = equilibrium depletion based on the cell's current temperature and pressure
-              // "old_porosity" = porosity (i.e., volume fraction melt) of the cell from the previous timestep
+              // "old_porosity" = porosity (i.e., volume fraction melt) of the cell from the previous step
               // "depletion_change" = same as porosity_change, but limited to be not more negative than (eq_melt_fraction - maximum_melt_fraction) 
               //                      to keepperidotite >=0 
 
               const double eq_melt_fraction = melt_fraction(in.temperature[i], this->get_adiabatic_conditions().pressure(in.position[i]));
               
-
-
               //We assume that if the equilibrium depletion = 0, then if there is melt, it should freeze. 
               if (eq_melt_fraction<= 0)
-                //freeze the melt present, but if old_porosity<0 there will be melting and this
-                //can diminish oscillations in peridotite due to advection below the solidus.
+              
+                //freeze the melt present.
                 porosity_change = -mass_of_melt/solid_density;
-                
-                //freeze only if porosity >0
-                //porosity_change =-std::max(mass_of_melt,0.0)/solid_density;
 
             // remove melt that gets near the extraction_depth
               else if (this->get_geometry_model().depth(in.position[i]) < extraction_depth)
@@ -192,35 +188,12 @@ namespace aspect
                                  (in.position[i](1) - (this->get_geometry_model().maximal_depth() - extraction_depth)) / extraction_depth;           
               else
                 porosity_change =  (eq_melt_fraction - maximum_melt_fraction);   
+              
+              //if freezing, freeze no more than the melt present
+              porosity_change = std::max(porosity_change, -mass_of_melt/solid_density);
 
-              if (mass_of_melt >= 0)
-              {
-                // if (eq_melt_fraction - maximum_melt_fraction) >0, then there's melting and both porosity & peridotite increase. 
-                // if (eq_melt_fraction - maximum_melt_fraction) <0 then freezing, and change both porosity & peridotite by that difference
-                // if eq_melt_fraction =0, porosity change is limited to freezing the amount of melt present, but depletion is limited to >=0
-                porosity_change = std::max(porosity_change, -mass_of_melt/solid_density);
-                depletion_change = std::max(porosity_change, eq_melt_fraction - maximum_melt_fraction); 
-              }
-              else
-             {
-               depletion_change = std::min(std::max(porosity_change, eq_melt_fraction - maximum_melt_fraction), 0.0);
-             }
-
-
-              /* If there is freezing, then it can't exceed the amount of melt present, and there will
-              //be melting if oscillations due to advection lead to old_porosity<0.
-              porosity_change = std::max(porosity_change,-mass_of_melt/solid_density);  
-
-              //porosity_change = std::max(porosity_change,-std::max(mass_of_melt,0.0)/solid_density);
-
-              //For melting porosity_change=(eq_melt_fraction - maximum_melt_fraction),
-              //for freezing porosity_change = -mass_of_melt/solid_density.
-              depletion_change =  std::max(porosity_change,(eq_melt_fraction - maximum_melt_fraction)); 
-
-              //But if mass_of_melt <0 (due to errors, e.g., from advection), dont let depletion_change be positive, which would lead to negative peridotite.
-              if (mass_of_melt < 0)
-                depletion_change = std::min(depletion_change, 0.0);
-                */
+              //if freezing, keep peridotite positive
+              depletion_change = std::max(porosity_change, eq_melt_fraction - maximum_melt_fraction); 
 
               // optional magma extraction channel
               const bool in_magma_extraction_channel = (magma_extraction_channel_indicator_function.value(in.position[i]) > 0.5) && in.temperature[i] <= channel_base_temperature;
