@@ -181,31 +181,46 @@ namespace aspect
               if (eq_melt_fraction<= 0)
                 //freeze the melt present, but if old_porosity<0 there will be melting and this
                 //can diminish oscillations in peridotite due to advection below the solidus.
-                //porosity_change = -mass_of_melt/solid_density;
+                porosity_change = -mass_of_melt/solid_density;
                 
                 //freeze only if porosity >0
-                porosity_change =-std::max(mass_of_melt,0.0)/solid_density;
+                //porosity_change =-std::max(mass_of_melt,0.0)/solid_density;
 
-                //porosity_change=-std::max(mass_of_melt,0.0)/solid_density;
-              // remove melt that gets near the extraction_depth
+            // remove melt that gets near the extraction_depth
               else if (this->get_geometry_model().depth(in.position[i]) < extraction_depth)
                 porosity_change =-mass_of_melt/solid_density * \
                                  (in.position[i](1) - (this->get_geometry_model().maximal_depth() - extraction_depth)) / extraction_depth;           
               else
                 porosity_change =  (eq_melt_fraction - maximum_melt_fraction);   
 
-              //If there is freezing, then it can't exceed the amount of melt present, and there will
+              if (mass_of_melt >= 0)
+              {
+                // if (eq_melt_fraction - maximum_melt_fraction) >0, then there's melting and both porosity & peridotite increase. 
+                // if (eq_melt_fraction - maximum_melt_fraction) <0 then freezing, and change both porosity & peridotite by that difference
+                // if eq_melt_fraction =0, porosity change is limited to freezing the amount of melt present, but depletion is limited to >=0
+                porosity_change = std::max(porosity_change, -mass_of_melt/solid_density);
+                depletion_change = std::max(porosity_change, eq_melt_fraction - maximum_melt_fraction); 
+              }
+              else
+             {
+               depletion_change = std::min(std::max(porosity_change, eq_melt_fraction - maximum_melt_fraction), 0.0);
+             }
+
+
+              /* If there is freezing, then it can't exceed the amount of melt present, and there will
               //be melting if oscillations due to advection lead to old_porosity<0.
               porosity_change = std::max(porosity_change,-mass_of_melt/solid_density);  
 
               //porosity_change = std::max(porosity_change,-std::max(mass_of_melt,0.0)/solid_density);
 
-              //Dont allow peridotite to be negative (melt_fraction returns eq_melt_fraction >/=0)
+              //For melting porosity_change=(eq_melt_fraction - maximum_melt_fraction),
+              //for freezing porosity_change = -mass_of_melt/solid_density.
               depletion_change =  std::max(porosity_change,(eq_melt_fraction - maximum_melt_fraction)); 
 
-              //depletion can be negative if old_porosity large enough. But this can diminish small oscillations
-              //in peridotite due to advection below the solidus. 
-              //depletion_change =  porosity_change;
+              //But if mass_of_melt <0 (due to errors, e.g., from advection), dont let depletion_change be positive, which would lead to negative peridotite.
+              if (mass_of_melt < 0)
+                depletion_change = std::min(depletion_change, 0.0);
+                */
 
               // optional magma extraction channel
               const bool in_magma_extraction_channel = (magma_extraction_channel_indicator_function.value(in.position[i]) > 0.5) && in.temperature[i] <= channel_base_temperature;
