@@ -182,6 +182,57 @@ namespace aspect
           double reference_permeability;
 
           /**
+           * Exponent on porosity in permeability function 
+           *
+           * This variable is read from the parameter file through a parameter called 'Permeability porosity exponent n'.
+           */
+          double permeability_porosity_exponent_n;
+
+          /**
+           * Exponent on (1-porosity)  in permeability function  
+           *
+           * This variable is read from the parameter file through a parameter called 'Permeability porosity exponent m'.
+           */
+          double permeability_porosity_exponent_m;
+
+          /**
+           * Parsed function for a zone where porosity_change and peridotite_change = 0 
+           *
+           * This function is activated in the parameter file through 'subsection Magma extraction channel indicator function.
+           */
+          Functions::ParsedFunction<dim> magma_extraction_channel_indicator_function;
+
+          /**
+           * If defined, temperatures <= to this are part of the magma extraction channel. Default is 1e6 if not defined   
+           *
+           * This variable is read from the parameter file through a parameter called 'Channel base temperature'.
+           */
+          double channel_base_temperature;
+          /**
+           * If defined, the magma extraction channel has this porosity for controlling permeability. If not defined,
+           * the default of -1.0 indicates the local porosity in the solution is used  
+           *
+           * This variable is read from the parameter file through a parameter called 'Channel porosity for permeability'.
+           */
+          double channel_porosity_for_permeability;
+
+          /**
+           * If defined, the magma extraction channel has this porosity for controlling viscosity. If not defined,
+           * the default of -1.0 indicates the local porosity in the solution is used   
+           *
+           * This variable is read from the parameter file through a parameter called 'Channel porosity for compaction viscosity'.
+           */
+          double channel_porosity_for_compaction_viscosity;
+
+          /**
+           * If defined, the magma extraction channel has this shear viscosity. If not defined,
+           * the default of -1.0 indicates the local shear viscosity in the solution is used   
+           *
+           * This variable is read from the parameter file through a parameter called 'Channel shear viscosity'.
+           */
+          double channel_shear_viscosity;
+
+          /**
            * Coefficient for the solidus temperature, in degrees Celsius.
            *
            * This variable is read from the parameter file through a parameter called 'A1'.

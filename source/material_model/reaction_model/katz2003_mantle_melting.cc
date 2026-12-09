@@ -147,7 +147,7 @@ namespace aspect
             const unsigned int peridotite_idx = this->introspection().compositional_index_for_name("peridotite");
             const double old_porosity = in.composition[i][porosity_idx];
             const double solid_density = out.densities[i];
-            const double mass_of_melt = std::max(old_porosity*reference_rho_fluid,0);
+            const double mass_of_melt = std::max(old_porosity*reference_rho_fluid,0.0);
             double porosity_change = 0.0;
             double depletion_change = 0.0;
 
@@ -178,7 +178,7 @@ namespace aspect
               
               //We assume that if the equilibrium depletion = 0, then if there is melt, it should freeze. 
               if (eq_melt_fraction<= 0)
-              
+
                 //freeze the melt present.
                 porosity_change = -mass_of_melt/solid_density;
 
@@ -554,7 +554,7 @@ namespace aspect
           prm.declare_entry("Channel porosity for compaction viscosity", "-1.0",
                             Patterns::Double(),
                             "Compaction viscosity inside the melt extraction channel is held constant "
-                            "at xi_0*phi_0/phi_c, where phi_c is this porosity (default=0.05) and phi_0=0.05. "
+                            "at xi_0*phi_0/phi_c, where phi_c is this porosity and phi_0=0.05. "
                             "A value of -1 (default) uses the local porosity normally.");
           prm.declare_entry("Channel shear viscosity", "-1.0",
                             Patterns::Double(),
