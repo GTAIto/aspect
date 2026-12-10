@@ -147,7 +147,8 @@ namespace aspect
             const unsigned int peridotite_idx = this->introspection().compositional_index_for_name("peridotite");
             const double old_porosity = in.composition[i][porosity_idx];
             const double solid_density = out.densities[i];
-            const double mass_of_melt = std::max(old_porosity*reference_rho_fluid,0.0);
+            //convert from volume to mass 
+            const double mass_of_melt = std::max(old_porosity*reference_rho_fluid,0.0);  
             double porosity_change = 0.0;
             double depletion_change = 0.0;
 
