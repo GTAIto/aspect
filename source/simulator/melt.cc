@@ -325,9 +325,12 @@ namespace aspect
         double melting_rate           = scratch.material_model_outputs.reaction_terms[q_point][porosity_index];
 
         if (simulator_access->get_parameters().use_operator_splitting)
+          ///Change in porosity is in volume fraction, so we need to convert back to mass fraction by multiplying by (fluid_density / solid_density) 
+          //and then multiply by solid_density to get the melting rate in mass (per unit volume) per time. 
+          // (fluid_density / solid_density)*solid_density=(fluid_density
           melting_rate = (simulator_access->get_timestep() > 0
                           ?
-                          operator_split_reaction * solid_density / simulator_access->get_timestep()
+                          operator_split_reaction * fluid_density / simulator_access->get_timestep()
                           :
                           0.0);
 

@@ -49,6 +49,7 @@ namespace aspect
         for (unsigned int q = 0; q < input_data.solution_values.size(); ++q)
           computed_quantities[q](0) = (dt > 0)
                                       ? input_data.solution_values[q][porosity_component] / dt
+                                      * reference_rho_fluid / reference_rho_solid
                                       : 0.0;
       }
 
@@ -57,6 +58,18 @@ namespace aspect
       MeltingRate<dim>::needs_reaction_vector() const
       {
         return true;
+      }
+
+      template <int dim>
+      void
+      MeltingRate<dim>::parse_parameters (ParameterHandler &prm)
+      {
+        prm.enter_subsection("Material model");
+        prm.enter_subsection("Melt simple");
+        reference_rho_fluid = prm.get_double("Reference melt density");
+        reference_rho_solid = prm.get_double("Reference solid density");
+        prm.leave_subsection();
+        prm.leave_subsection();
       }
     }
   }
@@ -74,8 +87,7 @@ namespace aspect
         "A visualization output object that outputs the local rate of "
         "change of melting as (d(porosity)/dt in units of 1/s) due to "
         "melting and freezing reactions computed during operator splitting. "
-        "Requires operator splitting and melt transport to be enabled. "
-        "**Note currently dporosity is erroneously a mass fraction not volume fraction**")
+        "Requires operator splitting and melt transport to be enabled. "")
     }
   }
 }

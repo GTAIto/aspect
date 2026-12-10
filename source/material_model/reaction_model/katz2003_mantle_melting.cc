@@ -215,8 +215,6 @@ namespace aspect
               }
             }
 
-            // because depletion is a volume-based, and not a mass-based property that is advected,
-            // additional scaling factors on the right hand side apply
             for (unsigned int c = 0; c < in.composition[i].size(); ++c)
             {
               // fill reaction rate outputs, scaled by melting rate
@@ -225,7 +223,8 @@ namespace aspect
                 if (c == peridotite_idx && this->get_timestep_number() > 0)
                   reaction_rate_out->reaction_rates[i][c] = depletion_change / melting_time_scale;
                 else if (c == porosity_idx && this->get_timestep_number() > 0)
-                  reaction_rate_out->reaction_rates[i][c] = porosity_change / melting_time_scale;
+                  //convert to volume fraction
+                  reaction_rate_out->reaction_rates[i][c] = porosity_change * (solid_density / reference_rho_fluid) / melting_time_scale;
                 else
                   reaction_rate_out->reaction_rates[i][c] = 0.0;
               }

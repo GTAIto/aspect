@@ -36,6 +36,10 @@ namespace aspect
       const std::shared_ptr<const MaterialModel::ReactionRateOutputs<dim>> reaction_rate_out
         = material_model_outputs.template get_additional_output_object<MaterialModel::ReactionRateOutputs<dim>>();
 
+      const std::shared_ptr<const MaterialModel::MeltOutputs<dim>> melt_out
+        = material_model_outputs.template get_additional_output_object<MaterialModel::MeltOutputs<dim>>();
+
+
       const std::shared_ptr<const MaterialModel::EnthalpyOutputs<dim>> enthalpy_out
         = material_model_outputs.template get_additional_output_object<MaterialModel::EnthalpyOutputs<dim>>();
 
@@ -64,7 +68,9 @@ namespace aspect
                   // without melt migration, the reaction term is a constant value in terms of volume,
                   // and we have to scale it to the correct units
                   if (this->include_melt_transport())
-                    melting_rate = material_model_outputs.reaction_terms[q][porosity_idx];
+                    //porosity is in volume fraction, so we need to convert back to mass fraction by multiplying by (fluid_density / solid_density)
+                    melting_rate = reaction_rate_out->reaction_rates[q][porosity_idx]
+                                    * melt_out->fluid_densities[q] / material_model_outputs.densities[q];
                   else
                     melting_rate = material_model_outputs.reaction_terms[q][porosity_idx]
                                    * material_model_outputs.densities[q] / this->get_timestep();

@@ -54,6 +54,13 @@ namespace aspect
 
           bool
           needs_reaction_vector () const override;
+
+          void
+          parse_parameters (ParameterHandler &prm) override;
+
+        private:
+          double reference_rho_fluid;
+          double reference_rho_solid;
       };
     }
   }
