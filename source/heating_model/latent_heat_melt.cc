@@ -68,9 +68,7 @@ namespace aspect
                   // without melt migration, the reaction term is a constant value in terms of volume,
                   // and we have to scale it to the correct units
                   if (this->include_melt_transport())
-                    //porosity is in volume fraction, so we need to convert back to mass fraction by multiplying by (fluid_density / solid_density)
-                    melting_rate = reaction_rate_out->reaction_rates[q][porosity_idx]
-                                    * melt_out->fluid_densities[q] / material_model_outputs.densities[q];
+                    melting_rate = material_model_outputs.reaction_terms[q][porosity_idx];
                   else
                     melting_rate = material_model_outputs.reaction_terms[q][porosity_idx]
                                    * material_model_outputs.densities[q] / this->get_timestep();
@@ -89,7 +87,9 @@ namespace aspect
                   // with melt migration the reaction term is a mass reaction rate,
                   // without melt migration, the reaction term is a rate of change of the compositional field,
                   // and we have to scale it to the same units to compute the rate of temperature change
-                  melting_rate = reaction_rate_out->reaction_rates[q][porosity_idx];
+                  // The accumulated change in porosity is in volume fraction of melt, so we must convert back to mass fraction. 
+                  melting_rate = reaction_rate_out->reaction_rates[q][porosity_idx]
+                                * melt_out->fluid_densities[q] / material_model_outputs.densities[q];
 
                   // if operator splitting is used in the model, we want the heating rates due to latent heat of melt
                   // to be part of the reactions (not the advection) in the operator split, and they are changes
