@@ -87,7 +87,7 @@ namespace aspect
         "A visualization output object that outputs the local rate of "
         "change of melting as (d(porosity)/dt in units of 1/s) due to "
         "melting and freezing reactions computed during operator splitting. "
-        "Requires operator splitting and melt transport to be enabled. "")
+        "Requires operator splitting and melt transport to be enabled. ")
     }
   }
 }
