@@ -147,8 +147,9 @@ namespace aspect
             const unsigned int peridotite_idx = this->introspection().compositional_index_for_name("peridotite");
             const double old_porosity = in.composition[i][porosity_idx];
             const double solid_density = out.densities[i];
-            //convert from volume to mass 
-            const double mass_of_melt = std::max(old_porosity*reference_rho_fluid,0.0);  
+            //convert from volume fraction to mass (per volume)
+            const double mass_of_melt = old_porosity*reference_rho_fluid;  
+            //const double mass_of_melt = std::max(old_porosity*reference_rho_fluid,0.0);  
             double porosity_change = 0.0;
             double depletion_change = 0.0;
 
@@ -180,7 +181,7 @@ namespace aspect
               //We assume that if the equilibrium depletion = 0, then if there is melt, it should freeze. 
               if (eq_melt_fraction<= 0)
 
-                //freeze the melt present.
+                //freeze ALL melt present (or melt if mass_of_melt is negative)
                 porosity_change = -mass_of_melt/solid_density;
 
             // remove melt that gets near the extraction_depth
@@ -188,13 +189,13 @@ namespace aspect
                 porosity_change =-mass_of_melt/solid_density * \
                                  (in.position[i](1) - (this->get_geometry_model().maximal_depth() - extraction_depth)) / extraction_depth;           
               else
-                porosity_change =  (eq_melt_fraction - maximum_melt_fraction);   
+              {
+                //Melt or freeze no more than the amount of melt present. 
+                porosity_change = std::max((eq_melt_fraction - maximum_melt_fraction), -mass_of_melt/solid_density);  
+              }
               
-              //if freezing, freeze no more than the melt present
-              porosity_change = std::max(porosity_change, -mass_of_melt/solid_density);
-
-              //if freezing, keep peridotite positive
-              depletion_change = std::max(porosity_change, eq_melt_fraction - maximum_melt_fraction); 
+              //melt, or freeze no more than the melt present only if the melt present is positive
+              depletion_change= std::max((eq_melt_fraction - maximum_melt_fraction),-std::max(mass_of_melt/solid_density,0.0));
 
               // optional magma extraction channel
               const bool in_magma_extraction_channel = (magma_extraction_channel_indicator_function.value(in.position[i]) > 0.5) && in.temperature[i] <= channel_base_temperature;
