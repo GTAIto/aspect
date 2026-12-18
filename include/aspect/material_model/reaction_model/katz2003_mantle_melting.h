@@ -127,6 +127,13 @@ namespace aspect
           double xi_0;
 
           /**
+           * This limits the minimum value for the porosity that controls compaction viscosity. This  variable is 
+           * read from the parameter file through a parameter called 'Minimum compaction porosity'. The default 
+           * value is 1e-4.
+           */
+          double minimum_compaction_porosity;
+
+          /**
            * This variable is read from the parameter file through a parameter called 'Reference melt viscosity'.
            */
           double viscosity_fluid;

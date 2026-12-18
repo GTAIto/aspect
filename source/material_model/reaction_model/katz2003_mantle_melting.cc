@@ -290,12 +290,13 @@ namespace aspect
             melt_out->fluid_density_gradients[i] = melt_out->fluid_densities[i] * melt_out->fluid_densities[i] * fluid_compressibility * this->get_gravity_model().gravity_vector(in.position[i]);
 
             const double phi_0 = 0.05;
-            porosity = std::max(std::min(porosity, 0.995), 1e-4);
 
             // In channel with specified porosity: constant compaction viscosity, no temperature dependence.
-            const double comp_visc_porosity = (in_magma_extraction_channel && channel_porosity_for_compaction_viscosity > 0)
+            double comp_visc_porosity = (in_magma_extraction_channel && channel_porosity_for_compaction_viscosity > 0)
                                                   ? channel_porosity_for_compaction_viscosity
                                                   : porosity;
+
+            comp_visc_porosity = std::max(std::min(comp_visc_porosity, 0.995), minimum_compaction_porosity);
 
             melt_out->compaction_viscosities[i] = xi_0 * phi_0 / comp_visc_porosity;
 
@@ -557,6 +558,10 @@ namespace aspect
                             "Compaction viscosity inside the melt extraction channel is held constant "
                             "at xi_0*phi_0/phi_c, where phi_c is this porosity and phi_0=0.05. "
                             "A value of -1 (default) uses the local porosity normally.");
+          prm.declare_entry("Minimum compaction porosity", "1e-4",
+                            Patterns::Double(0.),
+                            "Porosity used as lower bound when computing compaction viscosity, "
+                            "thus limiting the maximum value for compaction viscosity. Units: none.");
           prm.declare_entry("Channel shear viscosity", "-1.0",
                             Patterns::Double(),
                             "Shear viscosity prescribed inside the magma extraction channel. "
@@ -583,6 +588,7 @@ namespace aspect
         r2 = prm.get_double("r2");
         beta = prm.get_double("beta");
         M_cpx = prm.get_double("Mass fraction cpx");
+        minimum_compaction_porosity = prm.get_double("Minimum compaction porosity");
         peridotite_melting_entropy_change = prm.get_double("Peridotite melting entropy change");
 
         reference_rho_fluid = prm.get_double("Reference melt density");
