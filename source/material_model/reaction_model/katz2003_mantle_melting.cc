@@ -436,6 +436,10 @@ namespace aspect
                           "The value of the constant bulk viscosity $\\xi_0$ of the solid matrix. "
                           "This viscosity may be modified by both temperature and porosity "
                           "dependencies. Units: $\\text{Pa}\\text{s}$.");
+        prm.declare_entry("Minimum compaction porosity", "1e-4",
+                          Patterns::Double(0.),
+                          "Porosity used as lower bound when computing compaction viscosity, "
+                          "thus limiting the maximum value for compaction viscosity. Units: none.");
         prm.declare_entry("Reference melt viscosity", "10.",
                           Patterns::Double(0.),
                           "The value of the constant melt viscosity $\\eta_f$. Units: $\\text{Pa}\\text{s}$.");
@@ -558,10 +562,6 @@ namespace aspect
                             "Compaction viscosity inside the melt extraction channel is held constant "
                             "at xi_0*phi_0/phi_c, where phi_c is this porosity and phi_0=0.05. "
                             "A value of -1 (default) uses the local porosity normally.");
-          prm.declare_entry("Minimum compaction porosity", "1e-4",
-                            Patterns::Double(0.),
-                            "Porosity used as lower bound when computing compaction viscosity, "
-                            "thus limiting the maximum value for compaction viscosity. Units: none.");
           prm.declare_entry("Channel shear viscosity", "-1.0",
                             Patterns::Double(),
                             "Shear viscosity prescribed inside the magma extraction channel. "
@@ -588,11 +588,11 @@ namespace aspect
         r2 = prm.get_double("r2");
         beta = prm.get_double("beta");
         M_cpx = prm.get_double("Mass fraction cpx");
-        minimum_compaction_porosity = prm.get_double("Minimum compaction porosity");
-        peridotite_melting_entropy_change = prm.get_double("Peridotite melting entropy change");
 
+        peridotite_melting_entropy_change = prm.get_double("Peridotite melting entropy change");
         reference_rho_fluid = prm.get_double("Reference melt density");
         xi_0 = prm.get_double("Reference bulk viscosity");
+        minimum_compaction_porosity = prm.get_double("Minimum compaction porosity");
         viscosity_fluid = prm.get_double("Reference melt viscosity");
         thermal_bulk_viscosity_exponent = prm.get_double("Thermal bulk viscosity exponent");
         alpha_phi = prm.get_double("Exponential melt weakening factor");
