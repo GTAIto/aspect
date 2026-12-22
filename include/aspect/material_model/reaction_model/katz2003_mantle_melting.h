@@ -55,7 +55,7 @@ namespace aspect
         void
         parse_parameters(ParameterHandler &prm);
         /**
-         * At each timestep, update the time in the (time-dependent) magma extraction channel
+         * At each timestep, update the time in the (time-dependent) no freeze channel
          * indicator function.
          */
         void
@@ -205,34 +205,26 @@ namespace aspect
           /**
            * Parsed function for a zone where porosity_change and peridotite_change = 0 
            *
-           * This function is activated in the parameter file through 'subsection Magma extraction channel indicator function.
+           * This function is activated in the parameter file through 'subsection no freeze channel indicator function.
            */
-          Functions::ParsedFunction<dim> magma_extraction_channel_indicator_function;
+          Functions::ParsedFunction<dim> no_freeze_channel_indicator_function;
 
           /**
-           * If defined, temperatures <= to this are part of the magma extraction channel. Default is 1e6 if not defined   
+           * If defined, temperatures <= to this are part of the no freeze channel. Default is 1e6 if not defined   
            *
            * This variable is read from the parameter file through a parameter called 'Channel base temperature'.
            */
           double channel_base_temperature;
           /**
-           * If defined, the magma extraction channel has this porosity for controlling permeability. If not defined,
-           * the default of -1.0 indicates the local porosity in the solution is used  
+           * If defined, the no freeze channel has this minimum porosity for controlling permeability and compaction
+           * viscosity. If not defined, the default of -1.0 indicates the local porosity in the solution is used  
            *
-           * This variable is read from the parameter file through a parameter called 'Channel porosity for permeability'.
+           * This variable is read from the parameter file through a parameter called 'Channel porosity for material properties'.
            */
-          double channel_porosity_for_permeability;
+          double channel_minimum_porosity_for_mat_props;
 
           /**
-           * If defined, the magma extraction channel has this porosity for controlling viscosity. If not defined,
-           * the default of -1.0 indicates the local porosity in the solution is used   
-           *
-           * This variable is read from the parameter file through a parameter called 'Channel porosity for compaction viscosity'.
-           */
-          double channel_porosity_for_compaction_viscosity;
-
-          /**
-           * If defined, the magma extraction channel has this shear viscosity. If not defined,
+           * If defined, the no freeze channel has this shear viscosity. If not defined,
            * the default of -1.0 indicates the local shear viscosity in the solution is used   
            *
            * This variable is read from the parameter file through a parameter called 'Channel shear viscosity'.
