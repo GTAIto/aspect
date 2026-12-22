@@ -552,7 +552,7 @@ namespace aspect
                             "points at or below are part of the channel. A value exceeding the "
                             "maximum temperature in the model effectively puts the base at the bottom "
                             "boundary specified by the channel function.");
-          prm.declare_entry("Channel porosity for material properties", "-1.0",
+          prm.declare_entry("Channel minimum porosity for material properties", "-1.0",
                             Patterns::Double(),
                             "If this optional parameter is defined, permeability and compaction viscosity"
                             "inside the no freeze channel have lower and upper bounds, respectively, based"
@@ -620,7 +620,7 @@ namespace aspect
             throw;
           }
           channel_base_temperature = prm.get_double("Channel base temperature");
-          channel_minimum_porosity_for_mat_props = prm.get_double("Channel porosity for material properties");
+          channel_minimum_porosity_for_mat_props = prm.get_double("Channel minimum porosity for material properties");
           channel_shear_viscosity = prm.get_double("Channel shear viscosity");
         }
         prm.leave_subsection();

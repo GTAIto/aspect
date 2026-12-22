@@ -219,7 +219,7 @@ namespace aspect
            * If defined, the no freeze channel has this minimum porosity for controlling permeability and compaction
            * viscosity. If not defined, the default of -1.0 indicates the local porosity in the solution is used  
            *
-           * This variable is read from the parameter file through a parameter called 'Channel porosity for material properties'.
+           * This variable is read from the parameter file through a parameter called 'Channel minimum porosity for material properties'.
            */
           double channel_minimum_porosity_for_mat_props;
 
